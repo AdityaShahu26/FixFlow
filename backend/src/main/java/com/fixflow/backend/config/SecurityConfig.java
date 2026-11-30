@@ -44,6 +44,14 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
 
                 )
+
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(
+                                (request, response, authException) ->
+                                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+                        )
+                )
+
                 // Logout is a separate HttpSecurity configuration.
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
