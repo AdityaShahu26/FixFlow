@@ -8,4 +8,5 @@ public interface SocietyRepository
         extends JpaRepository<Society, Long> {
 
     Optional<Society> findByRegistrationNumber(String registrationNumber);
+    boolean existsByRegistrationNumberIgnoreCase(String registrationNumber);
 }

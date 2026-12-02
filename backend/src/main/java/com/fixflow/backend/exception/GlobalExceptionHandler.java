@@ -54,5 +54,22 @@ public class GlobalExceptionHandler {
                 .body(errorResponse);
     }
 
+    @ExceptionHandler({
+            PendingRegistrationRequestExistsException.class,
+            SocietyRegistrationNumberExistsException.class
+    })
+    public ResponseEntity<ErrorResponse> handleRegistrationConflicts(RuntimeException exception) {
+
+        ErrorResponse errorResponse = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                exception.getMessage(),
+                Instant.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(errorResponse);
+    }
 
 }
