@@ -56,7 +56,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             PendingRegistrationRequestExistsException.class,
-            SocietyRegistrationNumberExistsException.class
+            SocietyRegistrationNumberExistsException.class,
+            RegistrationRequestAlreadyReviewedException.class
     })
     public ResponseEntity<ErrorResponse> handleRegistrationConflicts(RuntimeException exception) {
 
@@ -69,6 +70,22 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(RegistrationRequestNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleRegistrationRequestNotFound(
+            RegistrationRequestNotFoundException exception) {
+
+        ErrorResponse errorResponse = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                Instant.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
                 .body(errorResponse);
     }
 
