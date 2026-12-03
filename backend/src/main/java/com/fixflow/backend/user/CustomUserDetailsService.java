@@ -5,15 +5,21 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import com.fixflow.backend.platform.PlatformAdminRepository;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final PlatformAdminRepository platformAdminRepository;
 
-    public CustomUserDetailsService(UserRepository userRepository) {
+    public CustomUserDetailsService(
+            UserRepository userRepository,
+            PlatformAdminRepository platformAdminRepository) {
         this.userRepository = userRepository;
+        this.platformAdminRepository = platformAdminRepository;
     }
+
 
     @Override
     public UserDetails loadUserByUsername(String email)
@@ -24,6 +30,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                         "User not found with email: " + email
                 ));
 
-        return new CustomUserDetails(user);
+        boolean platformAdmin = platformAdminRepository.existsById(user.getId());
+
+        return new CustomUserDetails(user, platformAdmin);
     }
 }
