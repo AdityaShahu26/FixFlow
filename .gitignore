@@ -23,3 +23,7 @@ build/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Postman local workspace files
+postman/
+.postman/
