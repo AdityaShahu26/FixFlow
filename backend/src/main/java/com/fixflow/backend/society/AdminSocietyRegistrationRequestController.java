@@ -10,6 +10,9 @@ import com.fixflow.backend.user.CustomUserDetails;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import com.fixflow.backend.society.dto.RejectSocietyRegistrationRequest;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
@@ -39,5 +42,17 @@ public class AdminSocietyRegistrationRequestController {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
 
         return ResponseEntity.ok(adminService.approve(requestId, userDetails.getUserId()));
+    }
+
+    @PostMapping("/{requestId}/reject")
+    public ResponseEntity<AdminSocietyRegistrationRequestResponse> reject(
+            @PathVariable Long requestId,
+            @Valid @RequestBody RejectSocietyRegistrationRequest body,
+            Authentication authentication) {
+
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+
+        return ResponseEntity.ok(
+                adminService.reject(requestId, userDetails.getUserId(), body.reason()));
     }
 }

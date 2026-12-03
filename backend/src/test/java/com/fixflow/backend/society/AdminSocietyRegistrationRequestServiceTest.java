@@ -203,5 +203,49 @@ class AdminSocietyRegistrationRequestServiceTest {
         verify(requestRepository).findByStatusOrderByCreatedAtAsc(RegistrationRequestStatus.APPROVED);
     }
 
+    @Test
+    void reject_shouldMarkRequestRejectedWithoutCreatingSocietyOrMembership() {
+
+        SocietyRegistrationRequest request = pendingRequest();
+        PlatformAdmin admin = admin();
+
+        when(requestRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(request));
+        when(platformAdminRepository.getReferenceById(10L)).thenReturn(admin);
+
+        AdminSocietyRegistrationRequestResponse response =
+                adminService.reject(1L, 10L, "  Could not verify the number  ");
+
+        assertEquals(RegistrationRequestStatus.REJECTED, response.status());
+        assertEquals("Could not verify the number", response.rejectionReason());
+        assertSame(admin, request.getReviewedBy());
+        assertNotNull(request.getReviewedAt());
+        assertNull(request.getSociety());
+
+        verifyNoInteractions(societyRepository, membershipRepository);
+    }
+
+    @Test
+    void reject_shouldThrowWhenRequestDoesNotExist() {
+
+        when(requestRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RegistrationRequestNotFoundException.class,
+                () -> adminService.reject(999L, 10L, "Not valid"));
+    }
+
+    @Test
+    void reject_shouldThrowWhenRequestAlreadyReviewed() {
+
+        SocietyRegistrationRequest request = pendingRequest();
+        request.reject(admin(), "First decision");
+
+        when(requestRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(request));
+
+        assertThrows(RegistrationRequestAlreadyReviewedException.class,
+                () -> adminService.reject(1L, 10L, "Second decision"));
+
+        assertEquals("First decision", request.getRejectionReason());
+    }
+
 
 }

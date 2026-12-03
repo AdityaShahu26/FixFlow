@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -215,5 +216,89 @@ class AdminSocietyRegistrationRequestControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(adminService, never()).listByStatus(any());
+    }
+
+    private static final String REJECT_BODY = """
+        { "reason": "Registration number could not be verified" }
+        """;
+
+    @Test
+    void reject_shouldReturn200AndPassReasonAndSessionAdminIdToService() throws Exception {
+
+        when(adminService.reject(1L, 10L, "Registration number could not be verified"))
+                .thenReturn(approvedResponse());
+
+        mockMvc.perform(post(URL + "/1/reject")
+                        .with(loggedInAs(10L, "ROLE_PLATFORM_ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REJECT_BODY))
+                .andExpect(status().isOk());
+
+        verify(adminService).reject(1L, 10L, "Registration number could not be verified");
+    }
+
+    @Test
+    void reject_shouldReturn400WhenReasonIsBlank() throws Exception {
+
+        mockMvc.perform(post(URL + "/1/reject")
+                        .with(loggedInAs(10L, "ROLE_PLATFORM_ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"reason\": \"\" }"))
+                .andExpect(status().isBadRequest());
+
+        verify(adminService, never()).reject(any(), any(), any());
+    }
+
+    @Test
+    void reject_shouldReturn404WhenRequestNotFound() throws Exception {
+
+        when(adminService.reject(999L, 10L, "Registration number could not be verified"))
+                .thenThrow(new RegistrationRequestNotFoundException("Society registration request not found"));
+
+        mockMvc.perform(post(URL + "/999/reject")
+                        .with(loggedInAs(10L, "ROLE_PLATFORM_ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REJECT_BODY))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reject_shouldReturn409WhenAlreadyReviewed() throws Exception {
+
+        when(adminService.reject(1L, 10L, "Registration number could not be verified"))
+                .thenThrow(new RegistrationRequestAlreadyReviewedException("This request has already been reviewed"));
+
+        mockMvc.perform(post(URL + "/1/reject")
+                        .with(loggedInAs(10L, "ROLE_PLATFORM_ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REJECT_BODY))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void reject_shouldReturn403ForNonAdmin() throws Exception {
+
+        mockMvc.perform(post(URL + "/1/reject")
+                        .with(loggedInAs(2L))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REJECT_BODY))
+                .andExpect(status().isForbidden());
+
+        verify(adminService, never()).reject(any(), any(), any());
+    }
+
+    @Test
+    void reject_shouldReturn401WhenNotAuthenticated() throws Exception {
+
+        mockMvc.perform(post(URL + "/1/reject")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REJECT_BODY))
+                .andExpect(status().isUnauthorized());
     }
 }

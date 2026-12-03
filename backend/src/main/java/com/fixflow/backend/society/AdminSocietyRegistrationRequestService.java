@@ -37,7 +37,27 @@ public class AdminSocietyRegistrationRequestService {
         this.platformAdminRepository = platformAdminRepository;
     }
 
+    @Transactional
+    public AdminSocietyRegistrationRequestResponse reject(
+            Long requestId, Long adminUserId, String reason) {
 
+        // 1. Load and lock the request
+        SocietyRegistrationRequest request = requestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new RegistrationRequestNotFoundException(
+                        "Society registration request not found"));
+
+        // 2. Only a pending request can be rejected
+        if (request.getStatus() != RegistrationRequestStatus.PENDING) {
+            throw new RegistrationRequestAlreadyReviewedException(
+                    "This request has already been reviewed");
+        }
+
+        // 3. Mark it rejected. No society or membership is created
+        PlatformAdmin admin = platformAdminRepository.getReferenceById(adminUserId);
+        request.reject(admin, reason.trim());
+
+        return AdminSocietyRegistrationRequestResponse.from(request);
+    }
 
     @Transactional(readOnly = true)
     public List<AdminSocietyRegistrationRequestResponse> listByStatus(
