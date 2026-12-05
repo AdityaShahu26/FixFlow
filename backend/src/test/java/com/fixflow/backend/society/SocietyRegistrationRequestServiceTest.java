@@ -2,7 +2,9 @@ package com.fixflow.backend.society;
 
 import com.fixflow.backend.exception.PendingRegistrationRequestExistsException;
 import com.fixflow.backend.exception.SocietyRegistrationNumberExistsException;
+import com.fixflow.backend.platform.PlatformAdmin;
 import com.fixflow.backend.society.dto.CreateSocietyRegistrationRequest;
+import com.fixflow.backend.society.dto.MySocietyRegistrationRequestResponse;
 import com.fixflow.backend.society.dto.SocietyRegistrationRequestResponse;
 import com.fixflow.backend.user.User;
 import com.fixflow.backend.user.UserRepository;
@@ -13,6 +15,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -187,5 +191,35 @@ class SocietyRegistrationRequestServiceTest {
                 PendingRegistrationRequestExistsException.class,
                 () -> requestService.submit(REQUESTER_ID, validRequest())
         );
+    }
+
+    @Test
+    void findMine_shouldMapOwnRequestsIncludingRejectionReason() {
+
+        SocietyRegistrationRequest rejected = new SocietyRegistrationRequest(
+                requester(), "Green Valley Residency", "MH/PUN/2024/9999",
+                "Plot 12, Baner Road", "Pune", "Maharashtra", "411045");
+        rejected.reject(
+                new PlatformAdmin(new User("Admin", "admin@example.com", "hashed", "9999999999")),
+                "Registration number could not be verified");
+
+        when(requestRepository.findByRequestedByIdOrderByCreatedAtDesc(REQUESTER_ID))
+                .thenReturn(List.of(rejected));
+
+        List<MySocietyRegistrationRequestResponse> result = requestService.findMine(REQUESTER_ID);
+
+        assertEquals(1, result.size());
+        assertEquals(RegistrationRequestStatus.REJECTED, result.get(0).status());
+        assertEquals("Registration number could not be verified", result.get(0).rejectionReason());
+        assertNull(result.get(0).societyId());
+    }
+
+    @Test
+    void findMine_shouldReturnEmptyListWhenUserHasNoRequests() {
+
+        when(requestRepository.findByRequestedByIdOrderByCreatedAtDesc(REQUESTER_ID))
+                .thenReturn(List.of());
+
+        assertTrue(requestService.findMine(REQUESTER_ID).isEmpty());
     }
 }

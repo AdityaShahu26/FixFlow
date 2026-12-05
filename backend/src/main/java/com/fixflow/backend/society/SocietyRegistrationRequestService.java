@@ -3,12 +3,15 @@ package com.fixflow.backend.society;
 import com.fixflow.backend.exception.PendingRegistrationRequestExistsException;
 import com.fixflow.backend.exception.SocietyRegistrationNumberExistsException;
 import com.fixflow.backend.society.dto.CreateSocietyRegistrationRequest;
+import com.fixflow.backend.society.dto.MySocietyRegistrationRequestResponse;
 import com.fixflow.backend.society.dto.SocietyRegistrationRequestResponse;
 import com.fixflow.backend.user.User;
 import com.fixflow.backend.user.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class SocietyRegistrationRequestService {
@@ -75,5 +78,12 @@ public class SocietyRegistrationRequestService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+    @Transactional(readOnly = true)
+    public List<MySocietyRegistrationRequestResponse> findMine(Long requesterId) {
+        return requestRepository.findByRequestedByIdOrderByCreatedAtDesc(requesterId)
+                .stream()
+                .map(MySocietyRegistrationRequestResponse::from)
+                .toList();
     }
 }

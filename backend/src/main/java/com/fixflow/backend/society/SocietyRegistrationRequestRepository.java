@@ -22,4 +22,6 @@ public interface SocietyRegistrationRequestRepository
     @EntityGraph(attributePaths = "requestedBy")
     List<SocietyRegistrationRequest> findByStatusOrderByCreatedAtAsc(RegistrationRequestStatus status);
 
+
+    List<SocietyRegistrationRequest> findByRequestedByIdOrderByCreatedAtDesc(Long userId);
 }

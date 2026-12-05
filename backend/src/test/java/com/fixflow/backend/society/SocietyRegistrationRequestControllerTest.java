@@ -4,6 +4,7 @@ import com.fixflow.backend.config.SecurityConfig;
 import com.fixflow.backend.exception.PendingRegistrationRequestExistsException;
 import com.fixflow.backend.exception.SocietyRegistrationNumberExistsException;
 import com.fixflow.backend.society.dto.CreateSocietyRegistrationRequest;
+import com.fixflow.backend.society.dto.MySocietyRegistrationRequestResponse;
 import com.fixflow.backend.society.dto.SocietyRegistrationRequestResponse;
 import com.fixflow.backend.user.CustomUserDetails;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -179,5 +181,44 @@ class SocietyRegistrationRequestControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(requestService, never()).submit(any(), any());
+    }
+    @Test
+    void mine_shouldReturnOwnRequestsUsingSessionUserId() throws Exception {
+
+        MySocietyRegistrationRequestResponse response = new MySocietyRegistrationRequestResponse(
+                7L, "Green Valley Residency", "MH/PUN/2024/1234",
+                "Plot 12, Baner Road", "Pune", "Maharashtra", "411045",
+                RegistrationRequestStatus.PENDING,
+                Instant.parse("2026-12-01T10:15:30Z"),
+                null, null, null);
+
+        when(requestService.findMine(1L)).thenReturn(List.of(response));
+
+        mockMvc.perform(get(URL + "/mine").with(loggedInUser()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].status").value("PENDING"));
+
+        // The ID passed to the service must come from the session, never from the client
+        verify(requestService).findMine(1L);
+    }
+
+    @Test
+    void mine_shouldReturnEmptyArrayWhenUserHasNoRequests() throws Exception {
+
+        when(requestService.findMine(1L)).thenReturn(List.of());
+
+        mockMvc.perform(get(URL + "/mine").with(loggedInUser()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void mine_shouldReturn401WhenNotAuthenticated() throws Exception {
+
+        mockMvc.perform(get(URL + "/mine"))
+                .andExpect(status().isUnauthorized());
+
+        verify(requestService, never()).findMine(any());
     }
 }
