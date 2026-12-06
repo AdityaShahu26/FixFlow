@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/societies/{societyId}/buildings")
 public class BuildingController {
@@ -31,5 +33,15 @@ public class BuildingController {
                 buildingService.create(userDetails.getUserId(), societyId, request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<BuildingResponse>> list(
+            @PathVariable Long societyId,
+            Authentication authentication) {
+
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+
+        return ResponseEntity.ok(buildingService.list(userDetails.getUserId(), societyId));
     }
 }

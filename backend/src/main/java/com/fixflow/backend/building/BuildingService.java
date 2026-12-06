@@ -10,6 +10,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class BuildingService {
 
@@ -52,5 +54,16 @@ public class BuildingService {
             throw new BuildingNameAlreadyExistsException(
                     "A building with this name already exists in this society");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<BuildingResponse> list(Long userId, Long societyId) {
+
+        societyAccessService.requireActiveManager(userId, societyId);
+
+        return buildingRepository.findBySocietyIdOrderByNameAsc(societyId)
+                .stream()
+                .map(BuildingResponse::from)
+                .toList();
     }
 }

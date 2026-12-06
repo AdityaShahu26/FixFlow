@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -138,5 +139,38 @@ class BuildingControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(buildingService, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void list_shouldReturnBuildingsUsingSessionUserAndUrlSociety() throws Exception {
+
+        when(buildingService.list(5L, 3L)).thenReturn(List.of(
+                new BuildingResponse(1L, "Tower A", Instant.parse("2026-12-06T15:46:14Z"))));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Tower A"));
+
+        verify(buildingService).list(5L, 3L);
+    }
+
+    @Test
+    void list_shouldReturn403WhenUserIsNotAManager() throws Exception {
+
+        when(buildingService.list(5L, 3L))
+                .thenThrow(new SocietyAccessDeniedException("You do not have access to this society"));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Forbidden"));
+    }
+
+    @Test
+    void list_shouldReturn401WhenNotAuthenticated() throws Exception {
+
+        mockMvc.perform(get(URL))
+                .andExpect(status().isUnauthorized());
+
+        verify(buildingService, never()).list(any(), any());
     }
 }

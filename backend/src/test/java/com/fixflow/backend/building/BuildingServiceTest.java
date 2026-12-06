@@ -15,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -93,4 +95,45 @@ class BuildingServiceTest {
         assertThrows(BuildingNameAlreadyExistsException.class,
                 () -> buildingService.create(USER_ID, SOCIETY_ID, new CreateBuildingRequest("Tower A")));
     }
+
+    @Test
+    void list_shouldReturnBuildingsOfTheSocietyAfterPermissionCheck() {
+
+        Building towerA = new Building(society(), "Tower A");
+        Building towerB = new Building(society(), "Tower B");
+
+        when(buildingRepository.findBySocietyIdOrderByNameAsc(SOCIETY_ID))
+                .thenReturn(List.of(towerA, towerB));
+
+        List<BuildingResponse> result = buildingService.list(USER_ID, SOCIETY_ID);
+
+        assertEquals(2, result.size());
+        assertEquals("Tower A", result.get(0).name());
+        assertEquals("Tower B", result.get(1).name());
+        verify(societyAccessService).requireActiveManager(USER_ID, SOCIETY_ID);
+    }
+
+    @Test
+    void list_shouldReturnEmptyListWhenSocietyHasNoBuildings() {
+
+        when(buildingRepository.findBySocietyIdOrderByNameAsc(SOCIETY_ID)).thenReturn(List.of());
+
+        assertTrue(buildingService.list(USER_ID, SOCIETY_ID).isEmpty());
+    }
+
+    @Test
+    void list_shouldThrowAndNotQueryBuildingsWhenUserIsNotAManager() {
+
+        doThrow(new SocietyAccessDeniedException("You do not have access to this society"))
+                .when(societyAccessService).requireActiveManager(USER_ID, SOCIETY_ID);
+
+        assertThrows(SocietyAccessDeniedException.class,
+                () -> buildingService.list(USER_ID, SOCIETY_ID));
+
+        verifyNoInteractions(buildingRepository);
+    }
+
+
+
+
 }
