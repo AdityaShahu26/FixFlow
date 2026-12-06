@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface BuildingRepository extends JpaRepository<Building , Long> {
 
-    List<Building> findBySociety(Long societyId);
+    List<Building> findBySocietyIdOrderByNameAsc(Long societyId);
 
 
 }

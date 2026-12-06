@@ -12,7 +12,11 @@ public interface SocietyMembershipRepository extends JpaRepository<SocietyMember
             MembershipStatus status
     );
 
-    boolean existsByUserIdAndSocietyId(Long userId, Long societyId);
-
+    boolean existsByUserIdAndSocietyIdAndRoleAndStatus(
+            Long userId,
+            Long societyId,
+            MembershipRole role,
+            MembershipStatus status
+    );
 }
 
