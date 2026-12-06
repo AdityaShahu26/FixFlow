@@ -57,7 +57,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             PendingRegistrationRequestExistsException.class,
             SocietyRegistrationNumberExistsException.class,
-            RegistrationRequestAlreadyReviewedException.class
+            RegistrationRequestAlreadyReviewedException.class,
+            BuildingNameAlreadyExistsException.class
     })
     public ResponseEntity<ErrorResponse> handleRegistrationConflicts(RuntimeException exception) {
 
@@ -94,7 +95,7 @@ public class GlobalExceptionHandler {
             SocietyAccessDeniedException exception){
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.FORBIDDEN.value(),
-                HttpStatus.FOUND.getReasonPhrase(),
+                HttpStatus.FORBIDDEN.getReasonPhrase(),
                 exception.getMessage(),
                 Instant.now()
         );
