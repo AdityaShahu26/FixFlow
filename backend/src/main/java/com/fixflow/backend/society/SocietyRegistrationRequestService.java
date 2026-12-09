@@ -86,4 +86,5 @@ public class SocietyRegistrationRequestService {
                 .map(MySocietyRegistrationRequestResponse::from)
                 .toList();
     }
+
 }

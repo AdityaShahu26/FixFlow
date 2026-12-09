@@ -58,7 +58,8 @@ public class GlobalExceptionHandler {
             PendingRegistrationRequestExistsException.class,
             SocietyRegistrationNumberExistsException.class,
             RegistrationRequestAlreadyReviewedException.class,
-            BuildingNameAlreadyExistsException.class
+            BuildingNameAlreadyExistsException.class,
+            ApartmentFlatNumberAlreadyExistsException.class
     })
     public ResponseEntity<ErrorResponse> handleRegistrationConflicts(RuntimeException exception) {
 
@@ -102,6 +103,21 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(BuildingNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleBuildingNotFound(BuildingNotFoundException exception) {
+
+        ErrorResponse errorResponse = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                Instant.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
                 .body(errorResponse);
     }
 
