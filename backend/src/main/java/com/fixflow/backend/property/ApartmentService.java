@@ -11,6 +11,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class ApartmentService {
 
@@ -56,5 +58,19 @@ public class ApartmentService {
             throw new ApartmentFlatNumberAlreadyExistsException(
                     "An apartment with this flat number already exists in this building");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<ApartmentResponse> list(Long userId, Long societyId, Long buildingId) {
+
+        societyAccessService.requireActiveManager(userId, societyId);
+
+        buildingRepository.findByIdAndSocietyId(buildingId, societyId)
+                .orElseThrow(() -> new BuildingNotFoundException("Building not found"));
+
+        return apartmentRepository.findByBuildingIdOrderByFlatNumberAsc(buildingId)
+                .stream()
+                .map(ApartmentResponse::from)
+                .toList();
     }
 }

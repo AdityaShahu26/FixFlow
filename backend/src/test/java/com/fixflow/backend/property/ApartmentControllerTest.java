@@ -17,6 +17,7 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.time.Instant;
 import java.util.List;
@@ -181,5 +182,49 @@ class ApartmentControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(apartmentService, never()).create(any(), any(), any(), any());
+    }
+
+    @Test
+    void list_shouldReturnApartmentsUsingSessionUserAndUrlIds() throws Exception {
+
+        when(apartmentService.list(5L, 3L, 1L)).thenReturn(List.of(
+                new ApartmentResponse(1L, 1L, "101", 1, Instant.parse("2026-12-09T08:10:34Z"))));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].flatNumber").value("101"));
+
+        verify(apartmentService).list(5L, 3L, 1L);
+    }
+
+    @Test
+    void list_shouldReturn404WhenBuildingNotFoundInSociety() throws Exception {
+
+        when(apartmentService.list(5L, 3L, 1L))
+                .thenThrow(new BuildingNotFoundException("Building not found"));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Building not found"));
+    }
+
+    @Test
+    void list_shouldReturn403WhenUserIsNotAManager() throws Exception {
+
+        when(apartmentService.list(5L, 3L, 1L))
+                .thenThrow(new SocietyAccessDeniedException("You do not have access to this society"));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Forbidden"));
+    }
+
+    @Test
+    void list_shouldReturn401WhenNotAuthenticated() throws Exception {
+
+        mockMvc.perform(get(URL))
+                .andExpect(status().isUnauthorized());
+
+        verify(apartmentService, never()).list(any(), any(), any());
     }
 }

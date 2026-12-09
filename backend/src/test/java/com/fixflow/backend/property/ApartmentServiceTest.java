@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -134,5 +135,49 @@ class ApartmentServiceTest {
         assertThrows(ApartmentFlatNumberAlreadyExistsException.class,
                 () -> apartmentService.create(
                         USER_ID, SOCIETY_ID, BUILDING_ID, new CreateApartmentRequest("101", 1)));
+    }
+
+    @Test
+    void list_shouldReturnApartmentsOfTheBuildingAfterChecks() {
+
+        Building building = building();
+
+        when(buildingRepository.findByIdAndSocietyId(BUILDING_ID, SOCIETY_ID))
+                .thenReturn(Optional.of(building));
+        when(apartmentRepository.findByBuildingIdOrderByFlatNumberAsc(BUILDING_ID))
+                .thenReturn(List.of(
+                        new Apartment(building, "101", 1),
+                        new Apartment(building, "102", null)));
+
+        List<ApartmentResponse> result = apartmentService.list(USER_ID, SOCIETY_ID, BUILDING_ID);
+
+        assertEquals(2, result.size());
+        assertEquals("101", result.get(0).flatNumber());
+        assertNull(result.get(1).floorNumber());
+        verify(societyAccessService).requireActiveManager(USER_ID, SOCIETY_ID);
+    }
+
+    @Test
+    void list_shouldThrowNotFoundAndNotQueryApartmentsWhenBuildingNotInSociety() {
+
+        when(buildingRepository.findByIdAndSocietyId(BUILDING_ID, SOCIETY_ID))
+                .thenReturn(Optional.empty());
+
+        assertThrows(BuildingNotFoundException.class,
+                () -> apartmentService.list(USER_ID, SOCIETY_ID, BUILDING_ID));
+
+        verifyNoInteractions(apartmentRepository);
+    }
+
+    @Test
+    void list_shouldThrowAndTouchNothingWhenUserIsNotAManager() {
+
+        doThrow(new SocietyAccessDeniedException("You do not have access to this society"))
+                .when(societyAccessService).requireActiveManager(USER_ID, SOCIETY_ID);
+
+        assertThrows(SocietyAccessDeniedException.class,
+                () -> apartmentService.list(USER_ID, SOCIETY_ID, BUILDING_ID));
+
+        verifyNoInteractions(buildingRepository, apartmentRepository);
     }
 }
