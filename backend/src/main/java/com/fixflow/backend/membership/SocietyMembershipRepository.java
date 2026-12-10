@@ -1,5 +1,6 @@
 package com.fixflow.backend.membership;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -18,5 +19,9 @@ public interface SocietyMembershipRepository extends JpaRepository<SocietyMember
             MembershipRole role,
             MembershipStatus status
     );
+
+    @EntityGraph(attributePaths = "society")
+    List<SocietyMembership> findByUserIdOrderBySocietyNameAsc(Long userId);
+
 }
 
