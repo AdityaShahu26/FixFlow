@@ -59,7 +59,8 @@ public class GlobalExceptionHandler {
             SocietyRegistrationNumberExistsException.class,
             RegistrationRequestAlreadyReviewedException.class,
             BuildingNameAlreadyExistsException.class,
-            ApartmentFlatNumberAlreadyExistsException.class
+            ApartmentFlatNumberAlreadyExistsException.class,
+            MembershipAlreadyExistsException.class
     })
     public ResponseEntity<ErrorResponse> handleRegistrationConflicts(RuntimeException exception) {
 
@@ -118,6 +119,20 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
+                .body(errorResponse);
+    }
+    @ExceptionHandler(InvalidSearchQueryException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSearchQuery(InvalidSearchQueryException exception) {
+
+        ErrorResponse errorResponse = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                exception.getMessage(),
+                Instant.now()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
                 .body(errorResponse);
     }
 

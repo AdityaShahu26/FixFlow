@@ -12,4 +12,6 @@ public interface BuildingRepository extends JpaRepository<Building , Long> {
     boolean existsBySocietyIdAndName(Long societyId, String name);
 
     Optional<Building> findByIdAndSocietyId(Long id, Long societyId);
+
+    Optional<Building> findBySocietyIdAndName(Long societyId, String name);
 }

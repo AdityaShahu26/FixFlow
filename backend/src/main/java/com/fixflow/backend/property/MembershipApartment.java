@@ -110,16 +110,9 @@ public class MembershipApartment {
         return membership;
     }
 
-    public void setMembership(SocietyMembership membership) {
-        this.membership = membership;
-    }
 
     public Apartment getApartment() {
         return apartment;
-    }
-
-    public void setApartment(Apartment apartment) {
-        this.apartment = apartment;
     }
 
     public ApartmentRelationship getRelationship() {
