@@ -107,8 +107,12 @@ public class GlobalExceptionHandler {
                 .body(errorResponse);
     }
 
-    @ExceptionHandler(BuildingNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleBuildingNotFound(BuildingNotFoundException exception) {
+    @ExceptionHandler({
+            BuildingNotFoundException.class,
+            SocietyNotFoundException.class,
+            ApartmentNotFoundException.class
+    })
+    public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception) {
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.NOT_FOUND.value(),

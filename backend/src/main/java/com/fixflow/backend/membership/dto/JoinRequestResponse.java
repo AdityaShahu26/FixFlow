@@ -12,6 +12,6 @@ public record JoinRequestResponse(
         String flatNumber,
         ApartmentRelationship relationship,
         MembershipStatus status,
-        Instant createdAt
+        Instant requestedAt
 ) {
 }
