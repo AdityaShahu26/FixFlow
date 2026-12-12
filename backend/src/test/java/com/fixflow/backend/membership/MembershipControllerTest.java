@@ -53,7 +53,7 @@ class MembershipControllerTest {
                 new MySocietyMembershipResponse(
                         3L, "Green Valley Residency",
                         MembershipRole.SOCIETY_MANAGER, MembershipStatus.ACTIVE,
-                        Instant.parse("2026-12-03T11:14:27Z"))));
+                        Instant.parse("2026-12-03T11:14:27Z"), null)));
 
         mockMvc.perform(get(URL).with(loggedInUser()))
                 .andExpect(status().isOk())

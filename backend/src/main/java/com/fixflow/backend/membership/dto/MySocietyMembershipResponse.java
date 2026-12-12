@@ -11,7 +11,8 @@ public record MySocietyMembershipResponse(
         String societyName,
         MembershipRole role,
         MembershipStatus status,
-        Instant joinedAt
+        Instant joinedAt,
+        String rejectionReason
 ) {
 
     public static MySocietyMembershipResponse from(SocietyMembership membership) {
@@ -20,7 +21,8 @@ public record MySocietyMembershipResponse(
                 membership.getSociety().getName(),
                 membership.getRole(),
                 membership.getStatus(),
-                membership.getJoinedAt()
+                membership.getJoinedAt(),
+                membership.getRejectionReason()
         );
     }
 }

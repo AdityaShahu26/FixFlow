@@ -40,6 +40,9 @@ public class SocietyMembership {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "rejection_reason")
+    private String rejectionReason;
+
     public SocietyMembership() {
     }
 
@@ -126,5 +129,13 @@ public class SocietyMembership {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
     }
 }

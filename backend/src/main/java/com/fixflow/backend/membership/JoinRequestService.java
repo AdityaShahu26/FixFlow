@@ -129,6 +129,7 @@ public class JoinRequestService {
 
         membership.setRole(MembershipRole.RESIDENT);
         membership.setStatus(MembershipStatus.PENDING);
+        membership.setRejectionReason(null);
         return membershipRepository.saveAndFlush(membership);
     }
 }

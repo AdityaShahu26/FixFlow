@@ -1,0 +1,57 @@
+package com.fixflow.backend.membership;
+
+import com.fixflow.backend.society.Society;
+import com.fixflow.backend.society.SocietyRepository;
+import com.fixflow.backend.user.User;
+import com.fixflow.backend.user.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+public class SocietyMembershipRepositoryTest {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private SocietyRepository societyRepository;
+
+    @Autowired
+    private SocietyMembershipRepository membershipRepository;
+
+    private SocietyMembership newMembership(String email, MembershipStatus status) {
+        User user = userRepository.save(
+                new User("Test Resident", email, "hashed-password", "9876543210"));
+        Society society = societyRepository.save(
+                new Society("Green Valley", null, "Plot 12", "Pune", "Maharashtra", "411045"));
+        return new SocietyMembership(user, society, MembershipRole.RESIDENT, status);
+    }
+
+    @Test
+    void shouldStoreRejectionReasonOnRejectedMembership() {
+
+        SocietyMembership membership = newMembership("rejected@test.com", MembershipStatus.REJECTED);
+        membership.setRejectionReason("We could not verify your flat");
+
+        SocietyMembership saved = membershipRepository.saveAndFlush(membership);
+
+        assertEquals("We could not verify your flat", saved.getRejectionReason());
+    }
+
+    @Test
+    void shouldRefuseRejectionReasonOnPendingMembership() {
+
+        SocietyMembership membership = newMembership("pending@test.com", MembershipStatus.PENDING);
+        membership.setRejectionReason("This should not be allowed");
+
+        // The V4 CHECK constraint must stop a reason on a row that is not REJECTED
+        assertThrows(DataIntegrityViolationException.class,
+                () -> membershipRepository.saveAndFlush(membership));
+    }
+}

@@ -69,4 +69,19 @@ class MembershipServiceTest {
 
         assertTrue(membershipService.findMySocieties(USER_ID).isEmpty());
     }
+    @Test
+    void findMySocieties_shouldShowRejectionReasonOnRejectedMembership() {
+
+        SocietyMembership rejected = new SocietyMembership(
+                user(), society("Lake View"), MembershipRole.RESIDENT, MembershipStatus.REJECTED);
+        rejected.setRejectionReason("We could not verify your flat");
+
+        when(membershipRepository.findByUserIdOrderBySocietyNameAsc(USER_ID))
+                .thenReturn(List.of(rejected));
+
+        List<MySocietyMembershipResponse> result = membershipService.findMySocieties(USER_ID);
+
+        assertEquals(MembershipStatus.REJECTED, result.get(0).status());
+        assertEquals("We could not verify your flat", result.get(0).rejectionReason());
+    }
 }
