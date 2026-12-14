@@ -18,6 +18,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -124,5 +125,71 @@ public class MembershipApartmentRepositoryTest {
         assertThrows(DataIntegrityViolationException.class,
                 () -> membershipApartmentRepository.saveAndFlush(new MembershipApartment(
                         membership, apartment, ApartmentRelationship.TENANT, Instant.now())));
+    }
+
+    private SocietyMembership saveMembership(User user, Society society, MembershipStatus status) {
+        return membershipRepository.save(new SocietyMembership(
+                user, society, MembershipRole.RESIDENT, status));
+    }
+
+    @Test
+    void findOpenLinks_shouldReturnOnlyPendingResidentLinksOfTheRequestedSociety() {
+
+        Society societyA = saveSociety("Society A");
+        Society societyB = saveSociety("Society B");
+
+        SocietyMembership inA = saveMembership(
+                saveUser("applicant-a@test.com"), societyA, MembershipStatus.PENDING);
+        Apartment flatA = saveApartment(societyA, "Tower A", "101");
+        membershipApartmentRepository.save(new MembershipApartment(
+                inA, flatA, ApartmentRelationship.TENANT, Instant.now()));
+
+        SocietyMembership inB = saveMembership(
+                saveUser("applicant-b@test.com"), societyB, MembershipStatus.PENDING);
+        Apartment flatB = saveApartment(societyB, "Tower B", "201");
+        membershipApartmentRepository.save(new MembershipApartment(
+                inB, flatB, ApartmentRelationship.OWNER, Instant.now()));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<MembershipApartment> result = membershipApartmentRepository.findOpenLinks(
+                societyA.getId(), MembershipRole.RESIDENT, MembershipStatus.PENDING);
+
+        assertEquals(1, result.size());
+        MembershipApartment link = result.get(0);
+        assertEquals("applicant-a@test.com", link.getMembership().getUser().getEmail());
+        assertEquals("101", link.getApartment().getFlatNumber());
+        assertEquals("Tower A", link.getApartment().getBuilding().getName());
+        assertEquals(ApartmentRelationship.TENANT, link.getRelationship());
+    }
+
+    @Test
+    void findOpenLinks_shouldExcludeNonPendingMembershipsAndClosedLinks() {
+
+        Society society = saveSociety("Society C");
+
+        SocietyMembership active = saveMembership(
+                saveUser("active@test.com"), society, MembershipStatus.ACTIVE);
+        Apartment flat1 = saveApartment(society, "Tower C", "301");
+        membershipApartmentRepository.save(new MembershipApartment(
+                active, flat1, ApartmentRelationship.OWNER, Instant.now()));
+
+        SocietyMembership pendingClosed = saveMembership(
+                saveUser("closed@test.com"), society, MembershipStatus.PENDING);
+        Apartment flat2 = saveApartment(society, "Tower D", "302");
+        MembershipApartment closedLink = new MembershipApartment(
+                pendingClosed, flat2, ApartmentRelationship.OWNER,
+                Instant.parse("2026-12-01T00:00:00Z"));
+        closedLink.setValidUntil(Instant.parse("2026-12-02T00:00:00Z"));
+        membershipApartmentRepository.save(closedLink);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<MembershipApartment> result = membershipApartmentRepository.findOpenLinks(
+                society.getId(), MembershipRole.RESIDENT, MembershipStatus.PENDING);
+
+        assertTrue(result.isEmpty());
     }
 }
