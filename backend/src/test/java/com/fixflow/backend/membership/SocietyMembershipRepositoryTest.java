@@ -54,4 +54,18 @@ public class SocietyMembershipRepositoryTest {
         assertThrows(DataIntegrityViolationException.class,
                 () -> membershipRepository.saveAndFlush(membership));
     }
+    @Test
+    void findByIdAndSocietyIdForUpdate_shouldOnlyFindMembershipInThatSociety() {
+
+        SocietyMembership saved = membershipRepository.saveAndFlush(
+                newMembership("lock@test.com", MembershipStatus.PENDING));
+        Long societyId = saved.getSociety().getId();
+
+        assertTrue(membershipRepository
+                .findByIdAndSocietyIdForUpdate(saved.getId(), societyId).isPresent());
+
+        // The right membership ID with a different society must find nothing
+        assertTrue(membershipRepository
+                .findByIdAndSocietyIdForUpdate(saved.getId(), societyId + 1000).isEmpty());
+    }
 }

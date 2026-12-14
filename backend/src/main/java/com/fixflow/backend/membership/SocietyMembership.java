@@ -138,4 +138,25 @@ public class SocietyMembership {
     public void setRejectionReason(String rejectionReason) {
         this.rejectionReason = rejectionReason;
     }
+    public void approve() {
+        requirePending();
+        this.status = MembershipStatus.ACTIVE;
+        this.joinedAt = Instant.now();
+        this.rejectionReason = null;
+    }
+
+    public void reject(String reason) {
+        requirePending();
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A rejection reason is required");
+        }
+        this.status = MembershipStatus.REJECTED;
+        this.rejectionReason = reason;
+    }
+
+    private void requirePending() {
+        if (status != MembershipStatus.PENDING) {
+            throw new IllegalStateException("Membership has already been decided");
+        }
+    }
 }

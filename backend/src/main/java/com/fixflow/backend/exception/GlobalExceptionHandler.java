@@ -60,7 +60,8 @@ public class GlobalExceptionHandler {
             RegistrationRequestAlreadyReviewedException.class,
             BuildingNameAlreadyExistsException.class,
             ApartmentFlatNumberAlreadyExistsException.class,
-            MembershipAlreadyExistsException.class
+            MembershipAlreadyExistsException.class,
+            JoinRequestAlreadyDecidedException.class
     })
     public ResponseEntity<ErrorResponse> handleRegistrationConflicts(RuntimeException exception) {
 
@@ -110,7 +111,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             BuildingNotFoundException.class,
             SocietyNotFoundException.class,
-            ApartmentNotFoundException.class
+            ApartmentNotFoundException.class,
+            JoinRequestNotFoundException.class
     })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception) {
 
