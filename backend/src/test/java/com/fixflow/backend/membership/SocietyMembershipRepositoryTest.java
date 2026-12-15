@@ -10,6 +10,8 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
@@ -67,5 +69,31 @@ public class SocietyMembershipRepositoryTest {
         // The right membership ID with a different society must find nothing
         assertTrue(membershipRepository
                 .findByIdAndSocietyIdForUpdate(saved.getId(), societyId + 1000).isEmpty());
+    }
+    @Test
+    void findBySocietyIdOrderByUserFullNameAsc_shouldReturnOnlyThatSocietyMembersSortedByName() {
+
+        Society societyA = societyRepository.save(
+                new Society("Society A", null, "Plot 1", "Pune", "Maharashtra", "411045"));
+        Society societyB = societyRepository.save(
+                new Society("Society B", null, "Plot 2", "Pune", "Maharashtra", "411045"));
+
+        membershipRepository.save(new SocietyMembership(
+                userRepository.save(new User("Chitra", "chitra@test.com", "hashed-password", "9876543210")),
+                societyA, MembershipRole.RESIDENT, MembershipStatus.PENDING));
+        membershipRepository.save(new SocietyMembership(
+                userRepository.save(new User("Asha", "asha@test.com", "hashed-password", "9876543210")),
+                societyA, MembershipRole.SOCIETY_MANAGER, MembershipStatus.ACTIVE));
+        membershipRepository.save(new SocietyMembership(
+                userRepository.save(new User("Dev", "dev@test.com", "hashed-password", "9876543210")),
+                societyB, MembershipRole.RESIDENT, MembershipStatus.ACTIVE));
+
+        List<SocietyMembership> result =
+                membershipRepository.findBySocietyIdOrderByUserFullNameAsc(societyA.getId());
+
+        List<String> names = result.stream().map(m -> m.getUser().getFullName()).toList();
+
+        // Dev Society B ka hai, isliye nahi aana chahiye. Baaki A se Z sorted hone chahiye
+        assertEquals(List.of("Asha", "Chitra"), names);
     }
 }
