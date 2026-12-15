@@ -17,6 +17,9 @@ public interface SocietyMembershipRepository extends JpaRepository<SocietyMember
             MembershipRole role,
             MembershipStatus status
     );
+    @EntityGraph(attributePaths = "user")
+    List<SocietyMembership> findBySocietyIdOrderByUserFullNameAsc(Long societyId);
+
 
     boolean existsByUserIdAndSocietyIdAndRoleAndStatus(
             Long userId,
