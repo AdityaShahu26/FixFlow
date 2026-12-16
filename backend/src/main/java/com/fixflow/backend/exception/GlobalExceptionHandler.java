@@ -112,7 +112,8 @@ public class GlobalExceptionHandler {
             BuildingNotFoundException.class,
             SocietyNotFoundException.class,
             ApartmentNotFoundException.class,
-            JoinRequestNotFoundException.class
+            JoinRequestNotFoundException.class,
+            UserNotFoundException.class
     })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException exception) {
 
