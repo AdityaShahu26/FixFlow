@@ -192,4 +192,42 @@ public class MembershipApartmentRepositoryTest {
 
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void findOpenLinksWithApartment_shouldReturnOnlyOpenLinksOfThatMembershipSortedByBuildingAndFlat() {
+
+        Society society = saveSociety("Society M");
+        SocietyMembership mine = saveMembership(saveUser("mine@test.com"), society);
+        SocietyMembership other = saveMembership(saveUser("other@test.com"), society);
+
+        Apartment inTowerB = saveApartment(society, "Tower B", "201");
+        Apartment inTowerA = saveApartment(society, "Tower A", "102");
+        Apartment closedFlat = saveApartment(society, "Tower C", "301");
+        Apartment othersFlat = saveApartment(society, "Tower D", "401");
+
+        membershipApartmentRepository.save(new MembershipApartment(
+                mine, inTowerB, ApartmentRelationship.OWNER, Instant.now()));
+        membershipApartmentRepository.save(new MembershipApartment(
+                mine, inTowerA, ApartmentRelationship.TENANT, Instant.now()));
+
+        MembershipApartment closed = new MembershipApartment(
+                mine, closedFlat, ApartmentRelationship.OWNER, Instant.parse("2026-12-01T00:00:00Z"));
+        closed.setValidUntil(Instant.parse("2026-12-02T00:00:00Z"));
+        membershipApartmentRepository.save(closed);
+
+        membershipApartmentRepository.save(new MembershipApartment(
+                other, othersFlat, ApartmentRelationship.OWNER, Instant.now()));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<MembershipApartment> result =
+                membershipApartmentRepository.findOpenLinksWithApartment(mine.getId());
+
+        // Band link aur dusre ka link nahi aayega, baaki Tower A phir Tower B
+        assertEquals(2, result.size());
+        assertEquals("Tower A", result.get(0).getApartment().getBuilding().getName());
+        assertEquals("102", result.get(0).getApartment().getFlatNumber());
+        assertEquals("Tower B", result.get(1).getApartment().getBuilding().getName());
+    }
 }
