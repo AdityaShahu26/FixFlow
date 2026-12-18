@@ -96,4 +96,17 @@ public class SocietyMembershipRepositoryTest {
         // Dev Society B ka hai, isliye nahi aana chahiye. Baaki A se Z sorted hone chahiye
         assertEquals(List.of("Asha", "Chitra"), names);
     }
+    @Test
+    void findByUserIdAndSocietyIdAndStatus_shouldOnlyMatchTheGivenStatus() {
+
+        SocietyMembership pending = membershipRepository.saveAndFlush(
+                newMembership("status@test.com", MembershipStatus.PENDING));
+        Long userId = pending.getUser().getId();
+        Long societyId = pending.getSociety().getId();
+
+        assertTrue(membershipRepository
+                .findByUserIdAndSocietyIdAndStatus(userId, societyId, MembershipStatus.PENDING).isPresent());
+        assertTrue(membershipRepository
+                .findByUserIdAndSocietyIdAndStatus(userId, societyId, MembershipStatus.ACTIVE).isEmpty());
+    }
 }

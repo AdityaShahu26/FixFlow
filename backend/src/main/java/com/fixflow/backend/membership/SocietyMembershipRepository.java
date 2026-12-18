@@ -38,5 +38,8 @@ public interface SocietyMembershipRepository extends JpaRepository<SocietyMember
     Optional<SocietyMembership> findByIdAndSocietyIdForUpdate(
             @Param("id") Long id, @Param("societyId") Long societyId);
 
+    Optional<SocietyMembership> findByUserIdAndSocietyIdAndStatus(
+            Long userId, Long societyId, MembershipStatus status);
+
 }
 

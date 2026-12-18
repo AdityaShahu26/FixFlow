@@ -29,4 +29,11 @@ public class SocietyAccessService {
         }
     }
 
+    public SocietyMembership requireActiveMember(Long userId, Long societyId) {
+        return membershipRepository
+                .findByUserIdAndSocietyIdAndStatus(userId, societyId, MembershipStatus.ACTIVE)
+                .orElseThrow(() -> new SocietyAccessDeniedException(
+                        "You do not have access to this society"));
+    }
+
 }
