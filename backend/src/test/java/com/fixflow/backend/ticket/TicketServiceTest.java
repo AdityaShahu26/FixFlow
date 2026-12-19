@@ -17,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -167,4 +169,60 @@ class TicketServiceTest {
 
         verifyNoInteractions(ticketRepository, apartmentRepository, membershipApartmentRepository);
     }
+
+    @Test
+    void list_shouldGiveManagerEveryTicketOfTheSociety() {
+
+        memberWithRole(MembershipRole.SOCIETY_MANAGER);
+        when(ticketRepository.findBySocietyIdOrderByCreatedAtDesc(SOCIETY_ID))
+                .thenReturn(List.of(
+                        new Ticket(SOCIETY_ID, null, "Lift", "Lift band", "Stuck", 3L),
+                        new Ticket(SOCIETY_ID, 1L, null, "Tap", "Leak", 4L)));
+
+        List<TicketResponse> result = ticketService.list(USER_ID, SOCIETY_ID);
+
+        assertEquals(2, result.size());
+        verify(ticketRepository, never())
+                .findBySocietyIdAndCreatedByMembershipIdOrderByCreatedAtDesc(any(), any());
+    }
+
+    @Test
+    void list_shouldGiveResidentOnlyTheirOwnTicketsUsingTheirMembershipId() {
+
+        memberWithRole(MembershipRole.RESIDENT);
+        when(ticketRepository.findBySocietyIdAndCreatedByMembershipIdOrderByCreatedAtDesc(
+                SOCIETY_ID, MEMBERSHIP_ID))
+                .thenReturn(List.of(new Ticket(SOCIETY_ID, 1L, null, "Tap", "Leak", MEMBERSHIP_ID)));
+
+        List<TicketResponse> result = ticketService.list(USER_ID, SOCIETY_ID);
+
+        assertEquals(1, result.size());
+        // Resident ke liye "saari society" wali query kabhi nahi chalni chahiye
+        verify(ticketRepository, never()).findBySocietyIdOrderByCreatedAtDesc(any());
+    }
+
+    @Test
+    void list_shouldGiveTechnicianOnlyTicketsAssignedToThem() {
+
+        memberWithRole(MembershipRole.TECHNICIAN);
+        when(ticketRepository.findBySocietyIdAndAssignedToMembershipIdOrderByCreatedAtDesc(
+                SOCIETY_ID, MEMBERSHIP_ID)).thenReturn(List.of());
+
+        assertTrue(ticketService.list(USER_ID, SOCIETY_ID).isEmpty());
+
+        verify(ticketRepository, never()).findBySocietyIdOrderByCreatedAtDesc(any());
+    }
+
+    @Test
+    void list_shouldThrowAndNotQueryWhenUserIsNotAnActiveMember() {
+
+        when(societyAccessService.requireActiveMember(USER_ID, SOCIETY_ID))
+                .thenThrow(new SocietyAccessDeniedException("You do not have access to this society"));
+
+        assertThrows(SocietyAccessDeniedException.class,
+                () -> ticketService.list(USER_ID, SOCIETY_ID));
+
+        verifyNoInteractions(ticketRepository);
+    }
+
 }

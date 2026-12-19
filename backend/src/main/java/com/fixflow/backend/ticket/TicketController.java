@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/societies/{societyId}/tickets")
 public class TicketController {
@@ -18,6 +20,17 @@ public class TicketController {
     public TicketController(TicketService ticketService) {
         this.ticketService = ticketService;
     }
+
+    @GetMapping
+    public ResponseEntity<List<TicketResponse>> list(
+            @PathVariable Long societyId,
+            Authentication authentication) {
+
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+
+        return ResponseEntity.ok(ticketService.list(userDetails.getUserId(), societyId));
+    }
+
 
     @PostMapping
     public ResponseEntity<TicketResponse> create(

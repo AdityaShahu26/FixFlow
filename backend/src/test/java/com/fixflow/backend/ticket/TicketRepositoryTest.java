@@ -19,6 +19,8 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
@@ -162,4 +164,43 @@ public class TicketRepositoryTest {
         assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(
                 RAW_INSERT, society.getId(), null, "Tower A lift", "OPEN", manager.getId(), technician.getId()));
     }
+
+    @Test
+    void listQueries_shouldRespectSocietyCreatorAndAssignee() {
+
+        Society societyA = saveSociety("Society A");
+        Society societyB = saveSociety("Society B");
+
+        SocietyMembership managerA = saveMembership(societyA, "mgr-a@test.com", MembershipRole.SOCIETY_MANAGER);
+        SocietyMembership resident1 = saveMembership(societyA, "res-1@test.com", MembershipRole.RESIDENT);
+        SocietyMembership resident2 = saveMembership(societyA, "res-2@test.com", MembershipRole.RESIDENT);
+        SocietyMembership techA = saveMembership(societyA, "tech-a@test.com", MembershipRole.TECHNICIAN);
+        SocietyMembership managerB = saveMembership(societyB, "mgr-b@test.com", MembershipRole.SOCIETY_MANAGER);
+
+        ticketRepository.saveAndFlush(new Ticket(societyA.getId(), null, "Lobby", "T1", "D", resident1.getId()));
+        ticketRepository.saveAndFlush(new Ticket(societyA.getId(), null, "Garden", "T2", "D", resident2.getId()));
+        ticketRepository.saveAndFlush(new Ticket(societyA.getId(), null, "Gate", "T3", "D", managerA.getId()));
+        ticketRepository.saveAndFlush(new Ticket(societyB.getId(), null, "Lift", "T4", "D", managerB.getId()));
+
+        // Entity mein assign() abhi nahi hai, isliye assigned ticket seedha SQL se
+        jdbcTemplate.update(RAW_INSERT, societyA.getId(), null, "Parking", "ASSIGNED",
+                managerA.getId(), techA.getId());
+
+        // Manager: apni society ke saare 4 tickets, Society B ka nahi
+        assertEquals(4, ticketRepository.findBySocietyIdOrderByCreatedAtDesc(societyA.getId()).size());
+
+        // Resident 1: sirf apna ek ticket
+        List<Ticket> mine = ticketRepository
+                .findBySocietyIdAndCreatedByMembershipIdOrderByCreatedAtDesc(societyA.getId(), resident1.getId());
+        assertEquals(1, mine.size());
+        assertEquals(resident1.getId(), mine.get(0).getCreatedByMembershipId());
+
+        // Technician: sirf jo usko assign hua
+        List<Ticket> assigned = ticketRepository
+                .findBySocietyIdAndAssignedToMembershipIdOrderByCreatedAtDesc(societyA.getId(), techA.getId());
+        assertEquals(1, assigned.size());
+        assertEquals(techA.getId(), assigned.get(0).getAssignedToMembershipId());
+        assertEquals(TicketStatus.ASSIGNED, assigned.get(0).getStatus());
+    }
+
 }

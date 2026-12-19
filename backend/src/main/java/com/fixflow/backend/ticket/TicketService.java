@@ -13,6 +13,8 @@ import com.fixflow.backend.ticket.dto.TicketResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class TicketService {
 
@@ -84,5 +86,25 @@ public class TicketService {
                 societyId, apartmentId, location, title, description, membership.getId()));
 
         return TicketResponse.from(saved);
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<TicketResponse> list(Long userId, Long societyId) {
+
+        SocietyMembership membership = societyAccessService.requireActiveMember(userId, societyId);
+
+        List<Ticket> tickets = switch (membership.getRole()) {
+            case SOCIETY_MANAGER ->
+                    ticketRepository.findBySocietyIdOrderByCreatedAtDesc(societyId);
+            case RESIDENT ->
+                    ticketRepository.findBySocietyIdAndCreatedByMembershipIdOrderByCreatedAtDesc(
+                            societyId, membership.getId());
+            case TECHNICIAN ->
+                    ticketRepository.findBySocietyIdAndAssignedToMembershipIdOrderByCreatedAtDesc(
+                            societyId, membership.getId());
+        };
+
+        return tickets.stream().map(TicketResponse::from).toList();
     }
 }

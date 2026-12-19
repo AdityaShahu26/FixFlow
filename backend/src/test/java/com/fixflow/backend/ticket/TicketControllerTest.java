@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -155,5 +156,40 @@ class TicketControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verify(ticketService, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void list_shouldReturnTicketsUsingSessionUserAndUrlSociety() throws Exception {
+
+        when(ticketService.list(5L, 3L)).thenReturn(List.of(
+                new TicketResponse(1L, 3L, 1L, null, "Tap leaking", "Kitchen tap leaks",
+                        TicketStatus.OPEN, Instant.parse("2026-12-18T10:11:04Z"))));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Tap leaking"))
+                .andExpect(jsonPath("$[0].status").value("OPEN"));
+
+        verify(ticketService).list(5L, 3L);
+    }
+
+    @Test
+    void list_shouldReturn403WhenUserIsNotAnActiveMember() throws Exception {
+
+        when(ticketService.list(5L, 3L))
+                .thenThrow(new SocietyAccessDeniedException("You do not have access to this society"));
+
+        mockMvc.perform(get(URL).with(loggedInUser()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Forbidden"));
+    }
+
+    @Test
+    void list_shouldReturn401WhenNotAuthenticated() throws Exception {
+
+        mockMvc.perform(get(URL))
+                .andExpect(status().isUnauthorized());
+
+        verify(ticketService, never()).list(any(), any());
     }
 }
