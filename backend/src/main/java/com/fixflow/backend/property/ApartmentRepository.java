@@ -12,4 +12,7 @@ public interface ApartmentRepository  extends JpaRepository<Apartment,Long> {
     List<Apartment> findByBuildingIdOrderByFlatNumberAsc(Long buildingId);
 
     Optional<Apartment> findByBuildingIdAndFlatNumber(Long buildingId, String flatNumber);
+
+    boolean existsByIdAndSocietyId(Long id, Long societyId);
+
 }

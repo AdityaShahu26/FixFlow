@@ -128,8 +128,11 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.NOT_FOUND)
                 .body(errorResponse);
     }
-    @ExceptionHandler(InvalidSearchQueryException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidSearchQuery(InvalidSearchQueryException exception) {
+    @ExceptionHandler({
+            InvalidSearchQueryException.class,
+            InvalidTicketException.class
+    })
+    public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException exception) {
 
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
@@ -142,6 +145,5 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(errorResponse);
     }
-
 
 }

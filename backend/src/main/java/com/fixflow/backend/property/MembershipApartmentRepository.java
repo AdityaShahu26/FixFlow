@@ -39,4 +39,7 @@ public interface MembershipApartmentRepository extends JpaRepository<MembershipA
         order by b.name asc, a.flatNumber asc
         """)
     List<MembershipApartment> findOpenLinksWithApartment(@Param("membershipId") Long membershipId);
+
+    boolean existsByMembershipIdAndApartmentIdAndValidUntilIsNull(Long membershipId, Long apartmentId);
+
 }
